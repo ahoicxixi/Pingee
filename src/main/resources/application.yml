@@ -1,0 +1,88 @@
+# ============================================================
+# Spring Boot 应用主配置文件
+# 项目：锁屏备忘录与智能记账 App - 后端服务
+# 注意：生产环境部署时，敏感配置（密码、密钥）应通过环境变量注入
+# ============================================================
+
+server:
+  # 服务监听端口（可根据实际情况修改）
+  port: 8080
+  servlet:
+    context-path: /   # 应用根路径
+
+spring:
+  application:
+    name: memo-finance-backend
+
+  # ── 数据源配置（使用 Druid 连接池）────────────────────────
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 【必须修改】将 localhost:3306 替换为实际 MySQL 地址
+    url: jdbc:mysql://localhost:3306/memo_finance_db?useUnicode=true&characterEncoding=utf8mb4&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    # 【必须修改】替换为实际数据库密码
+    password: 123456
+    druid:
+      # 连接池初始化时的连接数
+      initial-size: 5
+      # 连接池最小空闲连接数
+      min-idle: 5
+      # 连接池最大活跃连接数
+      max-active: 20
+      # 获取连接时最长等待时间（毫秒）
+      max-wait: 60000
+      # 开启 SQL 监控（开发环境可视化调试 SQL 语句）
+      filter:
+        stat:
+          enabled: true
+          slow-sql-millis: 1000   # 超过 1 秒视为慢 SQL，打印告警
+
+  # ── Jackson 全局序列化配置 ─────────────────────────────────
+  jackson:
+    # 统一日期格式，前后端按此格式传递时间字符串
+    date-format: "yyyy-MM-dd HH:mm:ss"
+    time-zone: "GMT+8"
+    # 序列化时忽略值为 null 的字段，减少响应体大小
+    default-property-inclusion: non_null
+
+# ── MyBatis-Plus 配置 ─────────────────────────────────────
+mybatis-plus:
+  # Mapper XML 文件路径（如使用纯注解可不配置）
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    # 开启驼峰命名自动转换：数据库 user_id ↔ Java userId
+    map-underscore-to-camel-case: true
+    # 开发环境开启 SQL 日志输出（生产环境关闭以提升性能）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      # 主键生成策略：AUTO=数据库自增（对应建表时的 AUTO_INCREMENT）
+      id-type: auto
+      # 逻辑删除字段配置（与 Entity 中的 @TableLogic 配合使用）
+      logic-delete-field: isDeleted
+      logic-delete-value: 1    # 已删除标记值
+      logic-not-delete-value: 0 # 未删除标记值
+
+# ── 自定义业务配置 ─────────────────────────────────────────
+app:
+  # JWT 配置
+  jwt:
+    # 【必须修改】生产环境请使用随机生成的 256 位以上密钥（Base64 编码）
+    # 示例生成命令：openssl rand -base64 32
+    secret: "SGVsbG9NZW1vRmluYW5jZUFwcFNlY3JldEtleUZvckpXVDIwMjY="
+    # Token 有效期（单位：秒）；86400 = 24 小时
+    expiration: 86400
+
+  # DeepSeek API 配置
+  deepseek:
+    # 【必须修改】填入从 DeepSeek 开放平台申请的 API Key
+    api-key: "sk-fa957bde368847dc9ff0b0aa35f11cc7"
+    # DeepSeek Chat 接口地址（v1 版本）
+    api-url: "https://api.deepseek.com/v1/chat/completions"
+    # 使用的模型名称（deepseek-chat 为通用对话模型）
+    model: "deepseek-chat"
+    # 单次请求最大生成 Token 数
+    max-tokens: 1024
+    # 温度参数：0.0=确定性输出（适合结构化解析），1.0=随机性强（适合创意写作）
+    temperature: 0.3
